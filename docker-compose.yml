@@ -1,0 +1,54 @@
+name: pulsetrace
+
+services:
+  pulsetrace-api:
+    build:
+      context: ./apps/api
+      dockerfile: Dockerfile
+    container_name: pulsetrace_api
+    restart: unless-stopped
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      REDIS_HOST: ${REDIS_HOST:-portfolio_redis}
+      REDIS_PORT: ${REDIS_PORT:-6379}
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+      REDIS_DB: ${REDIS_DB:-3}
+      PORT: 4023
+      NABZBAZAR_HEALTH_URL: ${NABZBAZAR_HEALTH_URL:-http://host.docker.internal:8095/}
+      PUBLIC_URL_NABZBAZAR: ${PUBLIC_URL_NABZBAZAR:-https://measuring-texture-continue-vendors.trycloudflare.com}
+      PUBLIC_URL_LEDGERCORE: ${PUBLIC_URL_LEDGERCORE:-https://ledger.iranmatrixhub.online}
+      PUBLIC_URL_SYNCBOARD: ${PUBLIC_URL_SYNCBOARD:-https://sync.iranmatrixhub.online}
+      PUBLIC_URL_FLOWENGINE: ${PUBLIC_URL_FLOWENGINE:-https://flow.iranmatrixhub.online}
+      PUBLIC_URL_PULSETRACE: ${PUBLIC_URL_PULSETRACE:-https://pulse.iranmatrixhub.online}
+      NODE_OPTIONS: "--max-old-space-size=192"
+    ports:
+      - "127.0.0.1:4023:4023"
+    deploy:
+      resources:
+        limits:
+          memory: 200M
+    networks:
+      - portfolio_net
+
+  pulsetrace-web:
+    build:
+      context: ./apps/web
+      dockerfile: Dockerfile
+    container_name: pulsetrace_web
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3023:80"
+    depends_on:
+      - pulsetrace-api
+    deploy:
+      resources:
+        limits:
+          memory: 64M
+    networks:
+      - portfolio_net
+
+networks:
+  portfolio_net:
+    external: true
