@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model ServiceTarget {
+  id           String        @id @default(cuid())
+  slug         String        @unique
+  name         String
+  url          String
+  publicUrl    String
+  lastStatus   String        @default("UNKNOWN")
+  lastHttpCode Int?
+  lastLatencyMs Int          @default(0)
+  lastCheckedAt DateTime?
+  checks       UptimeCheck[]
+}
+
+model UptimeCheck {
+  id        String        @id @default(cuid())
+  targetId  String
+  status    String
+  httpCode  Int?
+  latencyMs Int
+  checkedAt DateTime      @default(now())
+
+  target ServiceTarget @relation(fields: [targetId], references: [id], onDelete: Cascade)
+
+  @@index([targetId, checkedAt])
+}
+
+model TelemetryIssue {
+  id          String   @id @default(cuid())
+  fingerprint String   @unique
+  appName     String
+  errorType   String
+  message     String
+  stack       String
+  route       String   @default("/")
+  severity    String   @default("error")
+  occurrences Int      @default(1)
+  breadcrumbs Json
+  vitals      Json?
+  lastSeenAt  DateTime @default(now())
+  createdAt   DateTime @default(now())
+
+  @@index([lastSeenAt])
+}
